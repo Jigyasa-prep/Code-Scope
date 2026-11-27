@@ -3,3 +3,7 @@ __pycache__/
 *.py[cod]
 .env
 .vscode/
+test_old/
+test_new/
+old_version.zip
+new_version.zip
