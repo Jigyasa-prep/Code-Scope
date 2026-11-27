@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code-Scope | Analysis Results</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080d18;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+            padding: 40px 7%;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .brand {
+            color: #67e8f9;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 3px;
+        }
+
+        .status {
+            color: #86efac;
+            background: #10251f;
+            border: 1px solid #166534;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        h1 {
+            font-size: 34px;
+            margin-bottom: 10px;
+        }
+
+        .highlight {
+            color: #67e8f9;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 35px;
+            line-height: 1.6;
+        }
+
+        .section-heading {
+            font-size: 19px;
+            margin-bottom: 18px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #14213a, #101827);
+            border: 1px solid #263852;
+            padding: 24px;
+            border-radius: 14px;
+            transition: 0.25s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: #67e8f9;
+        }
+
+        .stat-card h2 {
+            font-size: 34px;
+            margin-bottom: 9px;
+            color: #67e8f9;
+        }
+
+        .stat-card p {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .added h2 { color: #4ade80; }
+        .deleted h2 { color: #fb7185; }
+        .modified h2 { color: #fbbf24; }
+        .unchanged h2 { color: #67e8f9; }
+
+        .section {
+            background: #111c30;
+            border: 1px solid #24344f;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+        }
+
+        .section h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-list li {
+            padding: 13px 14px;
+            border-bottom: 1px solid #24344f;
+            color: #cbd5e1;
+            overflow-wrap: anywhere;
+        }
+
+        .file-list li:last-child {
+            border-bottom: none;
+        }
+
+        .file-list li::before {
+            content: "›";
+            color: #67e8f9;
+            margin-right: 12px;
+            font-weight: bold;
+        }
+
+        .empty {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .dependency-item {
+            background: #0b1425;
+            border: 1px solid #24344f;
+            border-radius: 9px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .dependency-item h3 {
+            color: #67e8f9;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .dependency-item p {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .test-item {
+            background: #0b1425;
+            border: 1px solid #24344f;
+            border-left: 3px solid #67e8f9;
+            border-radius: 9px;
+            padding: 17px;
+            margin-bottom: 13px;
+        }
+
+        .test-item strong {
+            display: block;
+            color: #e2e8f0;
+            margin-bottom: 9px;
+            font-size: 14px;
+        }
+
+        .test-item p {
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .test-type {
+            display: inline-block;
+            font-size: 11px;
+            color: #67e8f9;
+            background: #102b3b;
+            padding: 5px 9px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .note {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        /* Code Diff Viewer */
+
+        .diff-container {
+            background: #080d18;
+            border: 1px solid #263852;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 18px;
+        }
+
+        .diff-header {
+            background: #17243a;
+            padding: 14px 18px;
+            color: #67e8f9;
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 1px solid #263852;
+        }
+
+        .diff-line {
+            display: flex;
+            gap: 15px;
+            padding: 7px 14px;
+            font-family: Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .diff-line.added {
+            background: #123323;
+            color: #86efac;
+        }
+
+        .diff-line.deleted {
+            background: #3b1d27;
+            color: #fda4af;
+        }
+
+        .diff-line.info {
+            background: #172b40;
+            color: #67e8f9;
+        }
+
+        .diff-line.normal {
+            color: #cbd5e1;
+        }
+
+        .diff-symbol {
+            font-weight: bold;
+            min-width: 12px;
+        }
+
+        .diff-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-bottom: 15px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .legend-added {
+            color: #86efac;
+        }
+
+        .legend-deleted {
+            color: #fda4af;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 13px 23px;
+            background: #67e8f9;
+            color: #080d18;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover {
+            background: #a5f3fc;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 800px) {
+            .summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            body {
+                padding: 25px 5%;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .summary {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="topbar">
+        <div class="brand">CODE-SCOPE / ANALYZER</div>
+        <div class="status">● ANALYSIS COMPLETED</div>
+    </div>
+
+    <h1>Analysis <span class="highlight">Results</span></h1>
+
+    <p class="subtitle">
+        Your project comparison report is ready.
+        Review code changes, dependencies and suggested tests.
+    </p>
+
+    <h2 class="section-heading">File Change Summary</h2>
+
+    <div class="summary">
+
+        <div class="stat-card added">
+            <h2>{{ results.summary.added }}</h2>
+            <p>Added Files</p>
+        </div>
+
+        <div class="stat-card deleted">
+            <h2>{{ results.summary.deleted }}</h2>
+            <p>Deleted Files</p>
+        </div>
+
+        <div class="stat-card modified">
+            <h2>{{ results.summary.modified }}</h2>
+            <p>Modified Files</p>
+        </div>
+
+        <div class="stat-card unchanged">
+            <h2>{{ results.summary.unchanged }}</h2>
+            <p>Unchanged Files</p>
+        </div>
+
+    </div>
+
+    {% for category, title in [
+        ('added', 'Added Files'),
+        ('deleted', 'Deleted Files'),
+        ('modified', 'Modified Files'),
+        ('unchanged', 'Unchanged Files')
+    ] %}
+
+    <div class="section">
+
+        <h2>{{ title }}</h2>
+
+        {% if results[category] %}
+
+            <ul class="file-list">
+                {% for filename in results[category] %}
+                    <li>{{ filename }}</li>
+                {% endfor %}
+            </ul>
+
+        {% else %}
+
+            <p class="empty">No files in this category.</p>
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+    <div class="section">
+
+        <h2>Dependency Analysis</h2>
+
+        {% if results.dependencies %}
+
+            {% for filename, imports in results.dependencies.items() %}
+
+                <div class="dependency-item">
+
+                    <h3>{{ filename }}</h3>
+
+                    {% if imports %}
+                        <ul class="file-list">
+                            {% for module in imports %}
+                                <li>{{ module }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No imports detected.</p>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+            <p class="empty">No dependencies found.</p>
+        {% endif %}
+
+    </div>
+
+    <div class="section">
+
+        <h2>Potentially Affected Files</h2>
+
+        {% if results.affected_files %}
+
+            <ul class="file-list">
+                {% for filename in results.affected_files %}
+                    <li>{{ filename }}</li>
+                {% endfor %}
+            </ul>
+
+        {% else %}
+            <p class="empty">No affected files identified.</p>
+        {% endif %}
+
+    </div>
+
+    <div class="section">
+
+        <h2>Suggested Testing Checklist</h2>
+
+        {% if results.test_recommendations %}
+
+            {% for item in results.test_recommendations %}
+
+                <div class="test-item">
+                    <span class="test-type">{{ item.type }}</span>
+                    <strong>{{ item.file }}</strong>
+                    <p>{{ item.test }}</p>
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+            <p class="empty">No test recommendations available.</p>
+        {% endif %}
+
+        <p class="note">
+            These are automatically generated testing suggestions.
+            Tests are not executed by Code-Scope.
+        </p>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Code Differences</h2>
+
+        {% if results.diffs %}
+
+            <div class="diff-legend">
+                <span class="legend-added">+ Added lines</span>
+                <span class="legend-deleted">− Deleted lines</span>
+                <span>Blue = Diff information</span>
+            </div>
+
+            {% for filename, diff_lines in results.diffs.items() %}
+
+                <div class="diff-container">
+
+                    <div class="diff-header">
+                        {{ filename }}
+                    </div>
+
+                    {% for line in diff_lines %}
+
+                        {% if line.startswith('+++') or line.startswith('---') or line.startswith('@@') %}
+
+                            <div class="diff-line info">
+                                {{ line }}
+                            </div>
+
+                        {% elif line.startswith('+') %}
+
+                            <div class="diff-line added">
+                                <span class="diff-symbol">+</span>
+                                <span>{{ line[1:] }}</span>
+                            </div>
+
+                        {% elif line.startswith('-') %}
+
+                            <div class="diff-line deleted">
+                                <span class="diff-symbol">-</span>
+                                <span>{{ line[1:] }}</span>
+                            </div>
+
+                        {% else %}
+
+                            <div class="diff-line normal">
+                                {{ line }}
+                            </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="empty">No modified file differences to display.</p>
+
+        {% endif %}
+
+    </div>
+
+    <a href="/" class="back-btn">← Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

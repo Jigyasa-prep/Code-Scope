@@ -1,0 +1,49 @@
+
+import ast
+from pathlib import Path
+
+
+def analyze_dependencies(project_folder):
+
+    project_folder = Path(project_folder)
+
+    python_files = list(project_folder.rglob("*.py"))
+
+    dependencies = {}
+
+    for file_path in python_files:
+
+        relative_path = file_path.relative_to(
+            project_folder
+        ).as_posix()
+
+        try:
+            source_code = file_path.read_text(
+                encoding="utf-8",
+                errors="replace"
+            )
+
+            tree = ast.parse(source_code)
+
+            imported_modules = set()
+
+            for node in ast.walk(tree):
+
+                if isinstance(node, ast.Import):
+
+                    for alias in node.names:
+                        imported_modules.add(alias.name)
+
+                elif isinstance(node, ast.ImportFrom):
+
+                    if node.module:
+                        imported_modules.add(node.module)
+
+            dependencies[relative_path] = sorted(
+                imported_modules
+            )
+
+        except (SyntaxError, ValueError):
+            dependencies[relative_path] = []
+
+    return dependencies
