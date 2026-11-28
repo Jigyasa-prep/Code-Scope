@@ -46,15 +46,29 @@ def analyze_dependencies(project_folder):
 
             for node in ast.walk(tree):
 
+                # Handle: import package
+                # Handle: import package.module
                 if isinstance(node, ast.Import):
 
                     for alias in node.names:
                         imported_modules.add(alias.name)
 
+                # Handle: from package import module
+                # Handle: from package import function
                 elif isinstance(node, ast.ImportFrom):
 
                     if node.module:
+
+                        # Record the parent package
                         imported_modules.add(node.module)
+
+                        # Record possible submodule imports
+                        for alias in node.names:
+
+                            if alias.name != "*":
+                                imported_modules.add(
+                                    f"{node.module}.{alias.name}"
+                                )
 
             dependencies[relative_path] = sorted(
                 imported_modules
