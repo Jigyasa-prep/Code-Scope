@@ -12,15 +12,45 @@ from analyzer.impact_analyzer import find_affected_files
 
 app = Flask(__name__)
 
-app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB
+# Maximum uploaded file size: 50 MB
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
+
+# ZIP extraction security limits
+MAX_ARCHIVE_MEMBERS = 10_000
+MAX_UNPACKED_SIZE = 200 * 1024 * 1024  # 200 MB
 
 
 def extract_zip_safely(zip_file, destination):
 
     with ZipFile(zip_file) as archive:
 
-        for member in archive.infolist():
+        members = archive.infolist()
 
+        # Check 1: Maximum number of ZIP members
+        if len(members) > MAX_ARCHIVE_MEMBERS:
+            raise ValueError(
+                "ZIP archive contains too many files."
+            )
+
+        total_unpacked_size = 0
+
+        for member in members:
+
+            # Check 2: Reject password-protected files
+            if member.flag_bits & 0x1:
+                raise ValueError(
+                    "Password-protected ZIP files are not supported."
+                )
+
+            # Check 3: Maximum extracted data size
+            total_unpacked_size += member.file_size
+
+            if total_unpacked_size > MAX_UNPACKED_SIZE:
+                raise ValueError(
+                    "ZIP archive exceeds the 200 MB extraction limit."
+                )
+
+            # Check 4: Prevent ZIP path traversal
             target_path = (
                 destination / member.filename
             ).resolve()
@@ -32,11 +62,13 @@ def extract_zip_safely(zip_file, destination):
                     "Invalid ZIP file path detected."
                 )
 
+        # Extract only after all security checks pass
         archive.extractall(destination)
 
 
 @app.route("/")
 def home():
+
     return render_template("index.html")
 
 
@@ -46,6 +78,7 @@ def analyze():
     old_zip = request.files.get("old_zip")
     new_zip = request.files.get("new_zip")
 
+    # Validate uploaded files
     if not old_zip or not new_zip:
         return "Please upload both ZIP files.", 400
 
@@ -67,6 +100,7 @@ def analyze():
             old_folder.mkdir()
             new_folder.mkdir()
 
+            # Extract old and new project versions safely
             extract_zip_safely(old_zip, old_folder)
             extract_zip_safely(new_zip, new_folder)
 
@@ -101,7 +135,7 @@ def analyze():
                 generate_test_recommendations(results)
             )
 
-            # Step 7: Display results
+            # Step 7: Display analysis results
             return render_template(
                 "result.html",
                 results=results
@@ -115,4 +149,5 @@ def analyze():
 
 
 if __name__ == "__main__":
+
     app.run(debug=True)

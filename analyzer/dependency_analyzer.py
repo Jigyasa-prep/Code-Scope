@@ -3,11 +3,28 @@ import ast
 from pathlib import Path
 
 
+IGNORE_DIRS = {
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "node_modules"
+}
+
+
 def analyze_dependencies(project_folder):
 
     project_folder = Path(project_folder)
 
-    python_files = list(project_folder.rglob("*.py"))
+    python_files = [
+        path
+        for path in project_folder.rglob("*.py")
+        if path.is_file()
+        and not any(
+            part in IGNORE_DIRS
+            for part in path.relative_to(project_folder).parts
+        )
+    ]
 
     dependencies = {}
 

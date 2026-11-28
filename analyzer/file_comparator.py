@@ -13,10 +13,16 @@ IGNORE_DIRS = {
 
 def get_python_files(folder):
     files = {}
+    folder = Path(folder)
 
-    for path in Path(folder).rglob("*.py"):
+    for path in folder.rglob("*.py"):
 
-        if any(part in IGNORE_DIRS for part in path.parts):
+        # Ignore directories and consider only actual Python files
+        if not path.is_file():
+            continue
+
+        # Ignore virtual environments and unnecessary directories
+        if any(part in IGNORE_DIRS for part in path.relative_to(folder).parts):
             continue
 
         relative_path = path.relative_to(folder).as_posix()
