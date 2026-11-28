@@ -2,6 +2,41 @@
 from collections import deque
 
 
+def get_module_paths(file_name):
+    """
+    Convert a Python file path into possible import module paths.
+
+    Example:
+    src/click/__init__.py -> click, src.click
+    src/click/core.py     -> click.core, src.click.core
+    """
+    file_path = file_name.replace("\\", "/")
+
+    if not file_path.endswith(".py"):
+        return set()
+
+    module_path = file_path[:-3]
+    module_paths = {module_path.replace("/", ".")}
+
+    # Handle package initialization files.
+    if module_path.endswith("/__init__"):
+        package_path = module_path[:-len("/__init__")]
+        module_paths.add(package_path.replace("/", "."))
+
+        if package_path.startswith("src/"):
+            module_paths.add(
+                package_path[len("src/"):].replace("/", ".")
+            )
+
+    # Handle src-layout projects.
+    if module_path.startswith("src/"):
+        module_paths.add(
+            module_path[len("src/"):].replace("/", ".")
+        )
+
+    return module_paths
+
+
 def find_affected_files(changed_files, dependencies):
 
     reverse_dependencies = {}
@@ -10,20 +45,12 @@ def find_affected_files(changed_files, dependencies):
 
         for module in imported_modules:
 
-            module_name = module.replace(".", "/")
-
             for possible_file in dependencies:
 
-                possible_module = (
-                    possible_file
-                    .replace("\\", "/")
-                    .removesuffix(".py")
-                )
+                possible_modules = get_module_paths(possible_file)
 
-                if (
-                    module_name == possible_module
-                    or module_name == possible_module.split("/")[-1]
-                ):
+                # Match complete module paths, not just basenames.
+                if module in possible_modules:
 
                     reverse_dependencies.setdefault(
                         possible_file, set()
