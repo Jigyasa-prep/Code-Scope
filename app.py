@@ -110,32 +110,44 @@ def analyze():
                 new_folder
             )
 
-            # Step 2: Analyze Python dependencies
-            dependencies = analyze_dependencies(
+            # Step 2: Analyze dependencies in old and new projects
+            old_dependencies = analyze_dependencies(
+                old_folder
+            )
+
+            new_dependencies = analyze_dependencies(
                 new_folder
             )
 
-            # Step 3: Identify changed files
+            # Step 3: Combine old and new dependencies
+            dependencies = {
+                **old_dependencies,
+                **new_dependencies
+            }
+
+            # Step 4: Identify all changed files
             changed_files = (
-                results["added"] + results["modified"]
+                results["added"]
+                + results["modified"]
+                + results["deleted"]
             )
 
-            # Step 4: Find potentially affected files
+            # Step 5: Find potentially affected files
             affected_files = find_affected_files(
                 changed_files,
                 dependencies
             )
 
-            # Step 5: Store analysis results
+            # Step 6: Store analysis results
             results["dependencies"] = dependencies
             results["affected_files"] = affected_files
 
-            # Step 6: Generate testing recommendations
+            # Step 7: Generate testing recommendations
             results["test_recommendations"] = (
                 generate_test_recommendations(results)
             )
 
-            # Step 7: Display analysis results
+            # Step 8: Display analysis results
             return render_template(
                 "result.html",
                 results=results
