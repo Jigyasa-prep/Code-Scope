@@ -41,7 +41,7 @@ def generate_test_recommendations(results):
         recommendations.append({
             "file": filename,
             "type": "Affected File",
-            "test": f"Run regression tests for functionality that depends on {filename}."
+            "test": f"Run regression tests for {filename}, as it may be affected by changes in its dependencies."
         })
 
     # General recommendation
