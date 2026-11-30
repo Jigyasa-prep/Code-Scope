@@ -164,6 +164,25 @@
             color: #94a3b8;
             font-size: 13px;
         }
+        .syntax-error {
+    background: #351923;
+    border: 1px solid #9f354d;
+    border-left: 4px solid #fb7185;
+    border-radius: 9px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.syntax-error h3 {
+    color: #fda4af;
+    margin-bottom: 10px;
+}
+
+.syntax-error p {
+    color: #fecdd3;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
 
         .test-item {
             background: #0b1425;
@@ -421,6 +440,26 @@
         {% endif %}
 
     </div>
+
+{% if results.syntax_errors %}
+    <div class="section">
+        <h2>Syntax Errors Detected</h2>
+
+        <p>
+            Some Python files could not be analyzed
+            because they contain syntax errors.
+        </p>
+
+        {% for error in results.syntax_errors %}
+            <div class="syntax-error">
+                <h3>{{ error.file }}</h3>
+                <p><strong>Line:</strong> {{ error.line }}</p>
+                <p><strong>Error:</strong> {{ error.message }}</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
 
     <div class="section">
 

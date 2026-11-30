@@ -15,14 +15,6 @@ IGNORE_DIRS = {
 def resolve_relative_import(relative_path, node):
     """
     Resolve Python relative imports into project module paths.
-
-    Example:
-    src/package/app.py:
-        from . import utils
-        -> src.package.utils
-
-        from .core import helper
-        -> src.package.core
     """
 
     if node.level == 0:
@@ -32,7 +24,6 @@ def resolve_relative_import(relative_path, node):
         Path(relative_path).parent.parts
     )
 
-    # Move up according to the relative import level.
     levels_to_remove = node.level - 1
 
     if levels_to_remove >= len(package_parts):
@@ -64,7 +55,7 @@ def resolve_relative_import(relative_path, node):
     return imported_modules
 
 
-def analyze_dependencies(project_folder):
+def analyze_dependencies(project_folder, syntax_errors=None):
 
     project_folder = Path(project_folder)
 
@@ -98,14 +89,11 @@ def analyze_dependencies(project_folder):
 
             for node in ast.walk(tree):
 
-                # Handle: import package
-                # Handle: import package.module
                 if isinstance(node, ast.Import):
 
                     for alias in node.names:
                         imported_modules.add(alias.name)
 
-                # Handle absolute and relative imports.
                 elif isinstance(node, ast.ImportFrom):
 
                     if node.level > 0:
@@ -130,7 +118,18 @@ def analyze_dependencies(project_folder):
                 imported_modules
             )
 
-        except (SyntaxError, ValueError):
+        except SyntaxError as error:
+
+            if syntax_errors is not None:
+                syntax_errors.append({
+                    "file": relative_path,
+                    "line": error.lineno,
+                    "message": error.msg
+                })
+
+            dependencies[relative_path] = []
+
+        except ValueError:
             dependencies[relative_path] = []
 
     return dependencies

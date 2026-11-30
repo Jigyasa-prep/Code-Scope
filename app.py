@@ -110,13 +110,17 @@ def analyze():
                 new_folder
             )
 
-            # Step 2: Analyze dependencies in old and new projects
+            # Step 2: Analyze dependencies and collect syntax errors
+            syntax_errors = []
+
             old_dependencies = analyze_dependencies(
-                old_folder
+                old_folder,
+                syntax_errors
             )
 
             new_dependencies = analyze_dependencies(
-                new_folder
+                new_folder,
+                syntax_errors
             )
 
             # Step 3: Combine old and new dependencies
@@ -141,6 +145,7 @@ def analyze():
             # Step 6: Store analysis results
             results["dependencies"] = dependencies
             results["affected_files"] = affected_files
+            results["syntax_errors"] = syntax_errors
 
             # Step 7: Generate testing recommendations
             results["test_recommendations"] = (
