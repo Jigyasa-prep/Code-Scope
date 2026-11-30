@@ -12,6 +12,58 @@ IGNORE_DIRS = {
 }
 
 
+def resolve_relative_import(relative_path, node):
+    """
+    Resolve Python relative imports into project module paths.
+
+    Example:
+    src/package/app.py:
+        from . import utils
+        -> src.package.utils
+
+        from .core import helper
+        -> src.package.core
+    """
+
+    if node.level == 0:
+        return set()
+
+    package_parts = list(
+        Path(relative_path).parent.parts
+    )
+
+    # Move up according to the relative import level.
+    levels_to_remove = node.level - 1
+
+    if levels_to_remove >= len(package_parts):
+        return set()
+
+    if levels_to_remove:
+        package_parts = package_parts[:-levels_to_remove]
+
+    base_module = ".".join(package_parts)
+
+    if not base_module:
+        return set()
+
+    imported_modules = {base_module}
+
+    if node.module:
+        resolved_module = f"{base_module}.{node.module}"
+        imported_modules.add(resolved_module)
+    else:
+        resolved_module = base_module
+
+    for alias in node.names:
+
+        if alias.name != "*":
+            imported_modules.add(
+                f"{resolved_module}.{alias.name}"
+            )
+
+    return imported_modules
+
+
 def analyze_dependencies(project_folder):
 
     project_folder = Path(project_folder)
@@ -53,16 +105,20 @@ def analyze_dependencies(project_folder):
                     for alias in node.names:
                         imported_modules.add(alias.name)
 
-                # Handle: from package import module
-                # Handle: from package import function
+                # Handle absolute and relative imports.
                 elif isinstance(node, ast.ImportFrom):
 
-                    if node.module:
+                    if node.level > 0:
+                        imported_modules.update(
+                            resolve_relative_import(
+                                relative_path, node
+                            )
+                        )
 
-                        # Record the parent package
+                    elif node.module:
+
                         imported_modules.add(node.module)
 
-                        # Record possible submodule imports
                         for alias in node.names:
 
                             if alias.name != "*":
